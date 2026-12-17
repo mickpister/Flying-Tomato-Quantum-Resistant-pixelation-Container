@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Flying Tomato · Quantum-Resistant Pixel Container</title>
+    <meta
+      name="description"
+      content="Hide encrypted text inside images. Generate a post-quantum (ML-KEM-768 / ML-DSA-65) security certificate, choose a 64–2048 pixel container, and write data into key-scattered pixel anchors."
+    />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#121110" />
+    <meta property="og:image" content="/icon-512.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div class="app" id="app">
+      <!-- ============ Certificate dock (sidebar) ============ -->
+      <aside class="dock" id="cert-dock" aria-label="Security certificate">
+        <div class="brand">
+          <img class="brand-mark" src="/logo-256.webp" width="72" height="72" alt="The Flying Tomato — Pixel Encryption logo" />
+          <div>
+            <div class="brand-name">Flying Tomato</div>
+            <div class="brand-sub">Pixel encryption · quantum-resistant</div>
+          </div>
+          <button class="icon-btn dock-close" id="dock-close" aria-label="Close certificate panel">✕</button>
+        </div>
+
+        <section class="dock-section">
+          <h2 class="eyebrow">Loaded certificate</h2>
+          <div id="cert-card" class="cert-card empty">
+            <p class="muted">No certificate loaded. Generate one first — nothing can be written or read without it.</p>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" id="btn-generate">Generate certificate</button>
+            <button class="btn" id="btn-load-files">Load from files</button>
+          </div>
+          <button class="btn ghost small hidden" id="btn-unload">Unload certificate</button>
+        </section>
+
+        <section class="dock-section">
+          <h2 class="eyebrow">Storage vault <span class="count" id="vault-count">0</span></h2>
+          <ul class="vault-list" id="vault-list"></ul>
+          <p class="fine">Vault entries stay in this browser. Private keys are stored only in passphrase-sealed form.</p>
+        </section>
+
+        <section class="dock-section specs">
+          <h2 class="eyebrow">Cryptographic suite</h2>
+          <dl>
+            <dt>Key encapsulation</dt><dd>ML-KEM-768 · FIPS 203</dd>
+            <dt>Signatures</dt><dd>ML-DSA-65 · FIPS 204</dd>
+            <dt>Hash / KDF</dt><dd>SHA3-256 · HKDF</dd>
+            <dt>Cipher</dt><dd>XChaCha20-Poly1305</dd>
+            <dt>Key file</dt><dd>scrypt (N=2¹⁶) sealed</dd>
+          </dl>
+        </section>
+      </aside>
+      <div class="scrim" id="scrim"></div>
+
+      <!-- ============ Workspace ============ -->
+      <main class="workspace">
+        <header class="topbar">
+          <button class="btn small dock-open" id="dock-open">Certificate</button>
+          <h1>Pixel Container Studio</h1>
+          <div class="mode-switch" role="tablist" aria-label="Mode">
+            <button role="tab" class="active" id="mode-write" aria-selected="true">Write</button>
+            <button role="tab" id="mode-read" aria-selected="false">Read</button>
+          </div>
+        </header>
+
+        <!-- 01 image -->
+        <section class="panel" id="step-image">
+          <div class="panel-head">
+            <span class="step-no">01</span>
+            <div>
+              <h2>Carrier image</h2>
+              <p class="muted" id="image-hint">Upload the photo that will host the hidden container.</p>
+            </div>
+          </div>
+          <label class="dropzone" id="dropzone" for="file-image">
+            <input type="file" id="file-image" accept="image/*" hidden />
+            <div class="dz-empty" id="dz-empty">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M19 7v3h-2V7h-3V5h3V2h2v3h3v2h-3zm-3 4V8h-3V5H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-8h-3zM5 19l3-4 2 3 3-4 4 5H5z"/></svg>
+              <strong>Upload photo from folder</strong>
+              <span>or drop it here · PNG, JPEG, WebP</span>
+            </div>
+            <div class="dz-loaded hidden" id="dz-loaded">
+              <canvas id="preview-canvas" aria-label="Image preview"></canvas>
+              <div class="image-meta" id="image-meta"></div>
+            </div>
+          </label>
+        </section>
+
+        <!-- 02 container size -->
+        <section class="panel" id="step-size">
+          <div class="panel-head">
+            <span class="step-no">02</span>
+            <div>
+              <h2>Container size</h2>
+              <p class="muted">Choose how many pixels the hidden container spans. Its cells are scattered across the photo by your private key.</p>
+            </div>
+          </div>
+          <div class="size-grid" id="size-grid" role="radiogroup" aria-label="Container size"></div>
+          <div class="explain">
+            <div>
+              <h3>Bigger container, bigger fingerprint</h3>
+              <p>
+                Larger containers store more, but they also touch more pixels. A 2048 × 2048 container alters
+                over 4 million pixels, which leaves a far stronger statistical fingerprint — a forensic analyst has
+                much more evidence that extra data is stored in the photo. Pick the smallest size that fits your text.
+              </p>
+            </div>
+            <div>
+              <h3>The 3× resolution rule</h3>
+              <p>
+                The photo must be at least <strong>three times</strong> the container size on each side (a 512 container needs a
+                1536 × 1536 photo or larger). That keeps container pixels to at most one in nine, so the changes stay
+                diluted in ordinary image noise. Sizes your photo can't support are locked.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 03 terminal -->
+        <section class="panel" id="step-terminal">
+          <div class="panel-head">
+            <span class="step-no">03</span>
+            <div>
+              <h2>Terminal</h2>
+              <p class="muted" id="terminal-hint">Paste plain text, tick <em>Initiate</em>, then write it into the container.</p>
+            </div>
+          </div>
+
+          <div class="terminal" id="terminal">
+            <div class="term-bar">
+              <span class="dots"><i></i><i></i><i></i></span>
+              <span class="term-title" id="term-title">ftq — container shell</span>
+              <button class="icon-btn small" id="term-clear" title="Clear log" aria-label="Clear log">⌫</button>
+            </div>
+            <div class="term-log" id="term-log" aria-live="polite"></div>
+            <form class="term-cmd" id="term-cmd" autocomplete="off">
+              <span class="prompt">ftq&gt;</span>
+              <input id="term-input" spellcheck="false" placeholder="type help" aria-label="Terminal command" />
+            </form>
+          </div>
+
+          <div id="write-ui">
+            <label class="field-label" for="plaintext">Plain text information</label>
+            <textarea id="plaintext" rows="7" spellcheck="false" placeholder="Copy and paste plain text here…"></textarea>
+            <div class="meter" id="meter">
+              <div class="meter-track"><div class="meter-fill" id="meter-fill"></div></div>
+              <div class="meter-text">
+                <span id="meter-words">0 / 0 words</span>
+                <span id="meter-bytes">0 / 0 bytes</span>
+              </div>
+            </div>
+            <div class="controls">
+              <label class="check"><input type="checkbox" id="opt-sign" /><span>Sign with ML-DSA-65 <em>(+3.2 KB)</em></span></label>
+              <label class="check initiate"><input type="checkbox" id="opt-initiate" /><span>Initiate ✓ — write into the selected container</span></label>
+              <button class="btn primary large" id="btn-write" disabled>Write to container</button>
+            </div>
+          </div>
+
+          <div id="read-ui" class="hidden">
+            <div class="controls">
+              <p class="muted">Upload a container image in step 01. The app auto-detects the container size using your loaded certificate.</p>
+              <button class="btn primary large" id="btn-read" disabled>Read container</button>
+            </div>
+            <div class="readout hidden" id="readout">
+              <div class="readout-head">
+                <span id="readout-meta"></span>
+                <button class="btn small" id="btn-copy">Copy</button>
+              </div>
+              <pre id="readout-text"></pre>
+            </div>
+          </div>
+
+          <div class="result hidden" id="result">
+            <canvas id="anchor-canvas" aria-label="Container anchor map"></canvas>
+            <div class="result-body">
+              <h3>Container written</h3>
+              <p class="muted" id="result-meta"></p>
+              <a class="btn primary" id="btn-download" download>Download container image (PNG)</a>
+              <p class="fine">
+                Always keep it as PNG. Re-saving as JPEG, resizing, or uploading to platforms that recompress images will
+                destroy the container. The map shows a sample of the anchor pixels your key selected.
+              </p>
+            </div>
+          </div>
+        </section>
+        <footer class="foot">Everything runs locally in your browser — no image, text or key ever leaves this device.</footer>
+      </main>
+    </div>
+
+    <!-- ============ Dialogs ============ -->
+    <dialog id="dlg-generate" class="dialog">
+      <form method="dialog" id="form-generate">
+        <h2>Generate security certificate</h2>
+        <p class="muted">Creates an ML-KEM-768 + ML-DSA-65 key pair and a self-signed certificate.</p>
+        <label class="field"><span>Name on certificate</span><input id="gen-name" required maxlength="80" placeholder="e.g. Alice Vault" /></label>
+        <label class="field"><span>Organization <em>(optional)</em></span><input id="gen-org" maxlength="80" /></label>
+        <label class="field"><span>Private key passphrase</span><input id="gen-pass" type="password" minlength="8" required autocomplete="new-password" /></label>
+        <label class="field"><span>Confirm passphrase</span><input id="gen-pass2" type="password" minlength="8" required autocomplete="new-password" /></label>
+        <label class="check"><input type="checkbox" id="gen-vault" checked /><span>Also save to this browser's storage vault</span></label>
+        <p class="form-error" id="gen-error"></p>
+        <div class="btn-row end">
+          <button class="btn ghost" value="cancel" formnovalidate>Cancel</button>
+          <button class="btn primary" id="gen-submit" value="default">Generate</button>
+        </div>
+      </form>
+      <div id="gen-done" class="hidden">
+        <h2>Save your private key</h2>
+        <p>Your certificate is ready and loaded. <strong>Download both files and store the private key somewhere safe</strong>
+          (password manager, encrypted USB). If you lose it, containers written with it can never be opened.</p>
+        <div class="fp-box" id="gen-fp"></div>
+        <div class="btn-row">
+          <button class="btn primary" id="dl-key">Download private key</button>
+          <button class="btn" id="dl-cert">Download certificate</button>
+        </div>
+        <label class="check"><input type="checkbox" id="gen-saved" /><span>I have saved my private key</span></label>
+        <div class="btn-row end"><button class="btn" id="gen-close" disabled>Done</button></div>
+      </div>
+    </dialog>
+
+    <dialog id="dlg-load" class="dialog">
+      <form method="dialog" id="form-load">
+        <h2>Load certificate from files</h2>
+        <label class="field"><span>Certificate (.ftqcert.json)</span><input type="file" id="load-cert" accept=".json,application/json" required /></label>
+        <label class="field"><span>Private key (.ftqkey.json)</span><input type="file" id="load-key" accept=".json,application/json" required /></label>
+        <label class="field"><span>Passphrase</span><input type="password" id="load-pass" required autocomplete="current-password" /></label>
+        <label class="check"><input type="checkbox" id="load-vault" /><span>Save to storage vault</span></label>
+        <p class="form-error" id="load-error"></p>
+        <div class="btn-row end">
+          <button class="btn ghost" value="cancel" formnovalidate>Cancel</button>
+          <button class="btn primary" id="load-submit" value="default">Unlock</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="dlg-unlock" class="dialog">
+      <form method="dialog" id="form-unlock">
+        <h2>Unlock <span id="unlock-name"></span></h2>
+        <label class="field"><span>Passphrase</span><input type="password" id="unlock-pass" required autocomplete="current-password" /></label>
+        <p class="form-error" id="unlock-error"></p>
+        <div class="btn-row end">
+          <button class="btn ghost" value="cancel" formnovalidate>Cancel</button>
+          <button class="btn primary" id="unlock-submit" value="default">Unlock</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="busy hidden" id="busy"><div class="spinner"></div><span id="busy-text">Working…</span></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

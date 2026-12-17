@@ -1,0 +1,29 @@
+{
+  "name": "flying-tomato-quantum-resistant-pixelation-container",
+  "version": "1.0.0",
+  "description": "Quantum-resistant pixel container: hide encrypted text inside images using ML-KEM/ML-DSA certificates",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mickpister/Flying-Tomato-Quantum-Resistant-pixelation-Container.git"
+  },
+  "keywords": [],
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/mickpister/Flying-Tomato-Quantum-Resistant-pixelation-Container/issues"
+  },
+  "homepage": "https://github.com/mickpister/Flying-Tomato-Quantum-Resistant-pixelation-Container#readme",
+  "dependencies": {
+    "@noble/ciphers": "^2.5.0",
+    "@noble/hashes": "^2.5.0",
+    "@noble/post-quantum": "^0.8.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.4"
+  }
+}
